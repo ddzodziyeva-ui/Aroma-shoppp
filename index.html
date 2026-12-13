@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aroma Boutique</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        :root {
+            --bg-color: var(--tg-theme-bg-color, #ffffff);
+            --sec-bg: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            --text-color: var(--tg-theme-text-color, #111111);
+            --hint-color: var(--tg-theme-hint-color, #888888);
+            --btn-color: var(--tg-theme-button-color, #2481cc);
+            --btn-text: var(--tg-theme-button-text-color, #ffffff);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 16px;
+            padding-bottom: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 22px;
+            letter-spacing: 0.5px;
+        }
+
+        .header p {
+            margin: 4px 0 0;
+            font-size: 13px;
+            color: var(--hint-color);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .card {
+            background-color: var(--sec-bg);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card img {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            background-color: #e0e0e0;
+        }
+
+        .title {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .notes {
+            font-size: 11px;
+            color: var(--hint-color);
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .price {
+            font-weight: 700;
+            font-size: 15px;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 9px;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--btn-color);
+            color: var(--btn-text);
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn.added {
+            background-color: #2ecc71;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>AROMA STUDIO</h1>
+        <p>Нишевая парфюмерия • 50 мл</p>
+    </div>
+
+    <div class="grid" id="catalog"></div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Раскрываем на весь экран
+
+        // Список из 4 ароматов (можно менять названия, цены и ссылки на фото)
+        const products = [
+            {
+                id: 1,
+                name: "Lost Cherry",
+                notes: "Вишня, миндаль, ликер, бобы тонка",
+                price: 3500,
+                img: "https://unsplash.com"
+            },
+            {
+                id: 2,
+                name: "Baccarat Rouge",
+                notes: "Шафран, жасмин, амбра, белый кедр",
+                price: 4200,
+                img: "https://unsplash.com"
+            },
+            {
+                id: 3,
+                name: "Vanilla Blend",
+                notes: "Мадагаскарская ваниль, карамель, мускус",
+                price: 2900,
+                img: "https://unsplash.com"
+            },
+            {
+                id: 4,
+                name: "Bois Impérial",
+                notes: "Базилик, ветивер, перец, древесина",
+                price: 3800,
+                img: "https://unsplash.com"
+            }
+        ];
+
+        let cart = [];
+
+        const catalogEl = document.getElementById('catalog');
+
+        // Отрисовка карточек
+        products.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div>
+                    <img src="${item.img}" alt="${item.name}">
+                    <div class="title">${item.name}</div>
+                    <div class="notes">${item.notes}</div>
+                </div>
+                <div>
+                    <div class="price">${item.price} ₽</div>
+                    <button class="btn" id="btn-${item.id}" onclick="toggleCart(${item.id})">В корзину</button>
+                </div>
+            `;
+            catalogEl.appendChild(card);
+        });
+
+        // Добавление и удаление из корзины
+        function toggleCart(id) {
+            const product = products.find(p => p.id === id);
+            const btn = document.getElementById(`btn-${id}`);
+            const index = cart.findIndex(item => item.id === id);
+
+            if (index === -1) {
+                cart.push(product);
+                btn.innerText = "В корзине ✓";
+                btn.classList.add('added');
+            } else {
+                cart.splice(index, 1);
+                btn.innerText = "В корзину";
+                btn.classList.remove('added');
+            }
+            updateMainButton();
+        }
+
+        // Управление нижней синей кнопкой Telegram
+        function updateMainButton() {
+            if (cart.length > 0) {
+                const total = cart.reduce((sum, item) => sum + item.price, 0);
+                tg.MainButton.setText(`Оформить заказ • ${total} ₽`);
+                tg.MainButton.show();
+            } else {
+                tg.MainButton.hide();
+            }
+        }
+
+        // Отправка данных боту при нажатии на кнопку
+        tg.MainButton.onClick(() => {
+            const orderData = {
+                items: cart.map(i => i.name),
+                total: cart.reduce((sum, item) => sum + item.price, 0)
+            };
+            tg.sendData(JSON.stringify(orderData));
+        });
+    </script>
+</body>
+</html>
